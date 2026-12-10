@@ -1,0 +1,59 @@
+<Window x:Class="LanChat.Client.WinsockLogDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Журнал Winsock" Width="860" Height="580" MinWidth="600" MinHeight="380" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" FontFamily="Segoe UI"
+        Background="{DynamicResource PanelBrush}" Foreground="{DynamicResource BodyTextBrush}">
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel>
+            <TextBlock Text="Виклики функцій Winsock (ws2_32.dll)" FontSize="18" FontWeight="Bold"/>
+            <TextBlock x:Name="InfoText" Foreground="{DynamicResource MutedBrush}" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        </StackPanel>
+        <Border Grid.Row="1" Margin="0,14" Background="{DynamicResource CardBrush}" CornerRadius="12" Padding="0,8">
+            <ListBox x:Name="LogList" Background="Transparent" BorderThickness="0" FontFamily="Consolas" FontSize="12.5"
+                     Foreground="{DynamicResource BodyTextBrush}" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Focusable" Value="False"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border Padding="14,1" Background="Transparent">
+                                        <ContentPresenter/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock x:Name="Line" Text="{Binding Text}"/>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsError}" Value="True">
+                                <Setter TargetName="Line" Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="CountText" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" FontSize="12.5"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button x:Name="IoButton" Content="Сховати send() / recv()" Style="{StaticResource SecondaryButton}" Click="ToggleIo_Click" Margin="0,0,10,0"/>
+                <Button Content="Очистити" Style="{StaticResource SecondaryButton}" Click="Clear_Click" Margin="0,0,10,0"/>
+                <Button Content="Закрити" IsCancel="True" Width="100"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>
