@@ -1,0 +1,4 @@
+@page "/account/login"
+@model LanChat.Web.Pages.Account.LoginModel
+<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Вхід · LanChat</title><link rel="stylesheet" href="/lanchat.css"/></head>
+<body class="auth-body"><main class="auth-card"><a class="brand" href="/">✦ LanChat</a><p class="muted">Твій простір для спілкування</p><h1>Увійти</h1><form method="post"><label>Логін<input asp-for="UserName" autocomplete="username" required minlength="3"/></label><label>Пароль<input asp-for="Password" type="password" autocomplete="current-password" required/></label><div asp-validation-summary="All" class="validation"></div><button class="primary" type="submit">Увійти</button></form><p class="auth-switch">Немає акаунта? <a href="/account/register">Зареєструватися</a></p></main></body></html>

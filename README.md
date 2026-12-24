@@ -2,6 +2,25 @@
 
 Мережевий чат для Windows на C# / WPF. Рішення містить WPF-клієнт, TCP-сервер і спільні контракти повідомлень.
 
+## Вебверсія (ASP.NET Core)
+
+Вебклієнт додано в `LanChat.Web`. Він використовує ту саму базу SQL Server, реєстрацію користувачів і повідомлення, а браузери обмінюються подіями через інтерактивне з’єднання ASP.NET Core.
+
+Запуск із каталогу `task2`:
+
+```powershell
+dotnet run --project .\LanChat.Web\LanChat.Web.csproj --launch-profile http
+```
+
+Після запуску відкрийте `http://localhost:5171`. Для іншого SQL Server задайте змінну `LANCHAT_SQLSERVER` перед `dotnet run`, наприклад:
+
+```powershell
+$env:LANCHAT_SQLSERVER = "Server=localhost;Database=LanChatWinsockDb;Trusted_Connection=True;TrustServerCertificate=True"
+dotnet run --project .\LanChat.Web\LanChat.Web.csproj --launch-profile http
+```
+
+Для публічного розгортання потрібні сервер ASP.NET Core і доступний йому SQL Server; LocalDB не підходить для віддаленого хостингу. Публічний HTTPS-адрес з’явиться після розгортання на хостингу з доменом або налаштованим тунелем.
+
 ## Запуск
 
 Потрібен .NET 10 SDK і SQL Server. Для локального навчального запуску налаштовано SQL Server LocalDB: `(localdb)\MSSQLLocalDB`.

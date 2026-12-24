@@ -1,0 +1,91 @@
+@page "/chat"
+@attribute [Authorize]
+@implements IDisposable
+@inject AuthenticationStateProvider AuthState
+@inject WebChatService ChatService
+@inject MessageBus MessageBus
+<PageTitle>LanChat · @_displayName</PageTitle>
+<div class="web-chat @(_light ? "light" : "")">
+    <aside class="rail"><div class="rail-logo">✦</div><button class="rail-button active" title="Чати">◉</button><button class="rail-button" title="Тема" @onclick="ToggleTheme">☼</button><form method="post" action="/account/logout"><button class="rail-button" title="Вийти">↪</button></form></aside>
+    <section class="chat-sidebar"><header><div class="brand">LanChat</div><p>Мережеве спілкування</p></header><div class="search-row"><input @bind="_userSearch" placeholder="Логін користувача"/><button class="primary small" @onclick="StartChatAsync">＋ Новий чат</button></div><div class="section-label">Нещодавні</div>
+        <div class="chat-list">@foreach (var item in _chats) { <button class="chat-item @(item.ChatId == _selected?.ChatId ? "selected" : "")" @onclick="() => SelectChatAsync(item)"><span class="chat-avatar">@(item.DisplayName.Length > 0 ? item.DisplayName[..1].ToUpperInvariant() : "•")</span><span class="chat-preview"><b>@item.DisplayName</b><small>@(item.LastMessage ?? "Почніть розмову")</small></span><span class="pin">@(item.IsPinned ? "⌖" : "")</span></button> }</div>
+        <footer class="own-profile"><span class="own-avatar">@(_displayName.Length > 0 ? _displayName[..1].ToUpperInvariant() : "•")</span><span><b>@_displayName</b><small>Мій профіль</small></span></footer>
+    </section>
+    <main class="conversation"><header class="conversation-head"><span class="peer-avatar">@(_selected is null || _selected.DisplayName.Length == 0 ? "•" : _selected.DisplayName[..1].ToUpperInvariant())</span><span><b>@(_selected?.DisplayName ?? "Оберіть чат")</b><small>TCP/IP · браузерний чат</small></span>@if (_selected is not null) { <button class="pin-button" title="Закріпити чат" @onclick="TogglePinAsync">@(_selected.IsPinned ? "⌖" : "☆")</button> }</header>
+        <div class="messages">@if (_selected is null) { <div class="empty-state">Оберіть чат або створіть новий</div> } else if (_messages.Count == 0) { <div class="empty-state">Поки що повідомлень немає. Напишіть першим.</div> } else { @foreach (var message in _messages) { <article class="message @(message.SenderId == _userId ? "mine" : "")"><small>@message.SenderName</small><p>@message.Text</p><time>@message.SentAt.ToLocalTime().ToString("HH:mm")</time></article> } }</div>
+        <div class="composer"><button class="emoji-button" @onclick="AddEmoji">☺</button><input @bind="_draft" @bind:event="oninput" @onkeydown="OnMessageKeyDown" placeholder="Напишіть повідомлення…"/><button class="send-button" @onclick="SendAsync" disabled="@(_selected is null || string.IsNullOrWhiteSpace(_draft))">➤</button></div>@if (!string.IsNullOrEmpty(_status)) { <div class="status">@_status</div> }
+    </main>
+    <aside class="profile-panel"><h2>Мій профіль</h2><div class="profile-avatar">@(_displayName.Length > 0 ? _displayName[..1].ToUpperInvariant() : "•")</div><h3>@_displayName</h3><p>Ваш акаунт</p><div class="profile-divider"></div><b>Спільні файли</b><small>Вкладення з’являтимуться тут</small></aside>
+</div>
+
+@code {
+    private Guid _userId;
+    private string _displayName = "";
+    private string _userSearch = "";
+    private string _draft = "";
+    private string _status = "";
+    private bool _light;
+    private ChatSummary? _selected;
+    private IReadOnlyList<ChatSummary> _chats = [];
+    private readonly List<MessageDto> _messages = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState.GetAuthenticationStateAsync()).User;
+        _userId = Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        _displayName = user.FindFirst("display_name")?.Value ?? user.Identity?.Name ?? "Користувач";
+        MessageBus.MessageReceived += OnMessage;
+        await RefreshChatsAsync();
+        var general = _chats.FirstOrDefault(x => x.ChatId == WellKnown.GeneralChatId);
+        if (general is not null) await SelectChatAsync(general);
+    }
+
+    private async Task RefreshChatsAsync()
+    {
+        _chats = await ChatService.ChatsAsync(_userId);
+        if (_selected is not null) _selected = _chats.FirstOrDefault(x => x.ChatId == _selected.ChatId) ?? _selected;
+    }
+
+    private async Task SelectChatAsync(ChatSummary chat)
+    {
+        _selected = chat; _messages.Clear();
+        _messages.AddRange(await ChatService.HistoryAsync(_userId, chat.ChatId));
+        _status = "";
+    }
+
+    private async Task StartChatAsync()
+    {
+        try { var id = await ChatService.StartChatAsync(_userId, _userSearch); await RefreshChatsAsync(); var chat = _chats.FirstOrDefault(x => x.ChatId == id); if (chat is not null) await SelectChatAsync(chat); _userSearch = ""; }
+        catch (Exception ex) { _status = ex.Message; }
+    }
+
+    private async Task SendAsync()
+    {
+        if (_selected is null || string.IsNullOrWhiteSpace(_draft)) return;
+        var text = _draft; _draft = "";
+        try { await ChatService.SendAsync(_userId, _selected.ChatId, text); await RefreshChatsAsync(); }
+        catch (Exception ex) { _draft = text; _status = ex.Message; }
+    }
+
+    private async Task TogglePinAsync()
+    {
+        if (_selected is null) return;
+        await ChatService.PinAsync(_userId, _selected.ChatId); await RefreshChatsAsync();
+    }
+
+    private void AddEmoji() => _draft += "😀";
+    private async Task OnMessageKeyDown(KeyboardEventArgs e) { if (e.Key == "Enter") await SendAsync(); }
+    private void ToggleTheme() => _light = !_light;
+
+    private void OnMessage(Guid recipient, MessageDto message)
+    {
+        if (recipient != _userId) return;
+        _ = InvokeAsync(async () =>
+        {
+            if (_selected?.ChatId == message.ChatId && _messages.All(x => x.MessageId != message.MessageId)) _messages.Add(message);
+            await RefreshChatsAsync(); StateHasChanged();
+        });
+    }
+
+    public void Dispose() => MessageBus.MessageReceived -= OnMessage;
+}

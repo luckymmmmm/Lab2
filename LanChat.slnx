@@ -2,4 +2,5 @@
   <Project Path="LanChat.Client/LanChat.Client.csproj" />
   <Project Path="LanChat.Contracts/LanChat.Contracts.csproj" />
   <Project Path="LanChat.Server/LanChat.Server.csproj" />
+  <Project Path="LanChat.Web/LanChat.Web.csproj" />
 </Solution>
