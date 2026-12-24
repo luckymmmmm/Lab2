@@ -1,10 +1,9 @@
+using LanChat.Contracts;
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
-using System.Windows;
 using System.Windows.Media;
-using LanChat.Contracts;
 
 namespace LanChat.Client;
 
@@ -14,7 +13,6 @@ public abstract class ObservableObject : INotifyPropertyChanged
     protected void OnPropertyChanged([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
-/// <summary>Елемент списку чатів. Оновлюється «на місці», тому виділення й прокручування не скидаються.</summary>
 public sealed class ChatItem : ObservableObject
 {
     private string _name = "";
